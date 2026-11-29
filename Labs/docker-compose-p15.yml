@@ -1,0 +1,51 @@
+version: '3.8'
+
+# IDS Lab (Snort) — Pertemuan 15
+#
+# CATATAN PENTING: paket `snort` di Ubuntu akan menampilkan dialog
+# interaktif "Configure HOME_NET" saat di-install. Di dalam container
+# non-interaktif dialog ini akan membuat instalasi HANG selamanya kalau
+# tidak di-preseed lebih dulu. Baris `debconf-set-selections` di bawah
+# mengisi jawaban dialog tersebut secara otomatis (HOME_NET = subnet lab
+# ini, 172.26.0.0/24) sehingga `docker compose up -d` bisa selesai tanpa
+# ada yang menunggu/stuck.
+
+services:
+  attacker-ids:
+    image: kalilinux/kali-rolling:latest
+    container_name: attacker-ids
+    stdin_open: true
+    tty: true
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    networks:
+      ids-lab:
+        ipv4_address: 172.26.0.5
+    command: sleep infinity
+
+  target-ids:
+    image: ubuntu:22.04
+    container_name: target-ids
+    privileged: true
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    networks:
+      ids-lab:
+        ipv4_address: 172.26.0.10
+    command: >
+      bash -c "
+      echo 'snort snort/address_string string 172.26.0.0/24' | debconf-set-selections &&
+      echo 'snort snort/interface string eth0' | debconf-set-selections &&
+      apt-get update &&
+      DEBIAN_FRONTEND=noninteractive apt-get install -y snort net-tools iproute2 &&
+      tail -f /dev/null
+      "
+
+networks:
+  ids-lab:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.26.0.0/24

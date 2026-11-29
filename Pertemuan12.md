@@ -1,6 +1,7 @@
 # 🚀 Pertemuan 12: Setup VPS & Konfigurasi Nginx
 
 ## Daftar Isi
+0. [Dua Jalur Praktik: VPS (Berbayar) vs Docker Lokal (Gratis)](#0-dua-jalur-praktik-vps-berbayar-vs-docker-lokal-gratis)
 1. [Pengantar VPS dan Web Server](#1-pengantar-vps-dan-web-server)
 2. [Hands-On: Setup VPS dengan Sumopod & EasyPanel](#2-hands-on-setup-vps-dengan-sumopod--easypanel)
 3. [Pengantar Nginx sebagai Web Server & Reverse Proxy](#3-pengantar-nginx-sebagai-web-server--reverse-proxy)
@@ -9,6 +10,34 @@
 6. [Setup SSL Certificate dengan Certbot](#6-setup-ssl-certificate-dengan-certbot)
 7. [Monitoring dan Logging](#7-monitoring-dan-logging)
 8. [Latihan Mandiri](#8-latihan-mandiri)
+
+---
+
+## 0. Dua Jalur Praktik: VPS (Berbayar) vs Docker Lokal (Gratis)
+
+Section 2 (Sumopod/EasyPanel) **butuh biaya nyata** (±Rp 60.000) dan koneksi internet stabil. Supaya materi tetap bisa dikerjakan semua mahasiswa tanpa kecuali, section 4–7 (konfigurasi Nginx) dirancang agar bisa dijalankan di **dua jalur**:
+
+| Jalur | Biaya | Kapan dipakai |
+| :---- | :---- | :------------ |
+| **A. VPS real** (section 2) | Berbayar | Kalau ingin merasakan server publik sungguhan dengan IP internet |
+| **B. Docker lokal** (gratis) | Gratis | Default untuk latihan sehari-hari — semua `nginx -t`, blocking, rate limit di section 4–7 identik hasilnya |
+
+### Setup Jalur B (Docker Lokal)
+
+```bash
+git clone https://github.com/Muhammad-Ikhwan-Fathulloh/Network-Security-Course-Bank.git
+cd Network-Security-Course-Bank
+
+docker run -d --name netsec-nginx -p 8080:80 nginx:alpine
+docker ps   # pastikan netsec-nginx statusnya Up
+
+# Masuk ke dalam container untuk edit konfigurasi
+docker exec -it netsec-nginx sh
+```
+
+Semua perintah `sudo apt install nginx`, `systemctl reload nginx`, dsb. di section 4–7 cukup diganti dengan masuk ke container ini (`docker exec -it netsec-nginx sh`) lalu jalankan versi tanpa `sudo` (container berjalan sebagai root). Ganti `sudo nginx -t` → `nginx -t`, `sudo systemctl reload nginx` → `nginx -s reload`. Testing dari host tetap sama: `curl http://localhost:8080/`.
+
+Kalau mengikuti Jalur A (VPS), lanjut baca section 1–2, lalu section 4 perintahnya memang ditulis untuk VPS Ubuntu asli (`sudo apt install nginx` dkk berlaku langsung).
 
 ---
 
@@ -318,6 +347,8 @@ done
 
 ## 6. Setup SSL Certificate dengan Certbot
 
+> Section 6.1 **hanya berlaku untuk Jalur A (VPS dengan domain asli)** — Certbot butuh domain publik yang mengarah ke IP VPS untuk verifikasi. Kalau Anda memakai **Jalur B (Docker lokal)**, langsung ke section 6.2 (self-signed certificate).
+
 ### 6.1 Install Certbot (Untuk Domain Asli)
 
 ```bash
@@ -453,3 +484,16 @@ Jalankan Nikto terhadap Nginx yang sudah dikonfigurasi, lalu:
 1. Amati log access_log dalam real-time
 2. Identifikasi request mana yang berhasil diblokir
 3. Buat ringkasan: berapa persen request Nikto yang berhasil diblokir?
+
+---
+
+## Cleanup (Jalur B — Docker Lokal)
+
+```bash
+docker rm -f netsec-nginx
+```
+
+---
+
+## 📚 Repository
+GitHub: https://github.com/Muhammad-Ikhwan-Fathulloh/Network-Security-Course-Bank

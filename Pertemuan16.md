@@ -106,7 +106,7 @@ b) Apa kelemahan konfigurasi ini dibanding Fail2ban?
 
 ### Soal Praktik 1: Full Attack Chain pada DVWA
 
-Setup lab dengan DVWA menggunakan Docker Compose. Lakukan:
+Jalankan lab DVWA yang sama dengan Pertemuan 9–11 (`Labs/docker-compose-p9.yml`, lihat section "Referensi Cepat" di bawah untuk perintahnya), lalu lakukan:
 
 1. **SQL Injection**: Gunakan `sqlmap` untuk mendump tabel `users` dari database DVWA. Screenshot setiap langkah.
 2. **Stored XSS**: Masukkan payload XSS yang mencuri session cookie ke kolom komentar DVWA. Tunjukkan cookie yang berhasil dicuri di terminal listener Kali.
@@ -175,48 +175,37 @@ Laporan dibuat dalam format PDF dengan struktur:
 
 ---
 
-## 🔗 Referensi Cepat: Docker Compose untuk Lab UAS
+## 🔗 Referensi Cepat: Menjalankan Semua Lab UAS
 
-```yaml
-version: '3.8'
-
-services:
-  kali-attacker:
-    image: kalilinux/kali-rolling
-    container_name: kali-attacker
-    tty: true
-    stdin_open: true
-    privileged: true
-    volumes:
-      - ./kali-home:/root
-    networks:
-      lab_network:
-        ipv4_address: 172.20.0.5
-
-  dvwa-target:
-    image: vulnerables/web-dvwa
-    container_name: target-web
-    ports:
-      - "8080:80"
-    networks:
-      lab_network:
-        ipv4_address: 172.20.0.10
-
-networks:
-  lab_network:
-    driver: bridge
-    ipam:
-      config:
-        - subnet: 172.20.0.0/24
-```
+UAS ini **tidak memerlukan compose file baru** — semua lab yang dibutuhkan sudah ada dan sama dengan yang dipakai di Pertemuan 9–13:
 
 ```bash
-# Jalankan lab
-docker-compose up -d
+git clone https://github.com/Muhammad-Ikhwan-Fathulloh/Network-Security-Course-Bank.git
+cd Network-Security-Course-Bank
 
-# Masuk ke Kali
-docker exec -it kali-attacker bash
+# Soal Praktik 1 & 3 (DVWA: SQLi, XSS, CSRF, CVE scanning)
+cd Labs
+docker compose -f docker-compose-p9.yml up -d
+docker compose -f docker-compose-p9.yml exec attacker-web bash
+apt-get update && apt-get install -y nmap sqlmap nikto curl python3 jq
+# -> ikuti langkah "Create / Reset Database" di Pertemuan9.md section 0
+#    sebelum login DVWA (http://localhost:8080)
 
-# Install tools
-apt update && apt install -y nmap sqlmap nikto curl python3
+# Soal Praktik 2 (Perbandingan Proxy)
+cd ../HandsOnServerProxy/NginxProxy
+docker compose up -d --build
+```
+
+Container & port yang relevan:
+| Lab | Compose | Akses |
+| :-- | :------ | :---- |
+| DVWA (SQLi/XSS/CSRF/CVE) | `Labs/docker-compose-p9.yml` | `http://localhost:8080` |
+| NginxProxy (perbandingan WAF) | `HandsOnServerProxy/NginxProxy/docker-compose.yml` | `http://localhost:8080` (jalankan bergantian dengan DVWA, atau `down` dulu salah satunya kalau port 8080 bentrok) |
+
+> **Penting:** DVWA dan NginxProxy sama-sama memetakan port host `8080`. Kalau ingin menjalankan keduanya **bersamaan**, matikan dulu salah satu (`docker compose down`) sebelum menjalankan yang lain, atau ubah mapping port salah satu compose menjadi `"8081:80"` sebelum `up`.
+
+### Cleanup setelah UAS selesai
+```bash
+cd Labs && docker compose -f docker-compose-p9.yml down -v
+cd ../HandsOnServerProxy/NginxProxy && docker compose down -v
 ```

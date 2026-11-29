@@ -1,0 +1,47 @@
+version: '3.8'
+
+# Firewall Lab (iptables) — Pertemuan 14
+#
+# target-fw sengaja memakai image ubuntu:22.04 polos (TANPA iptables
+# pre-installed) supaya mahasiswa paham bahwa iptables harus di-install
+# manual di sistem baru. Instalasi dilakukan otomatis via `command:`
+# di bawah supaya satu kali `docker compose up -d` sudah langsung siap.
+
+services:
+  attacker-fw:
+    image: kalilinux/kali-rolling:latest
+    container_name: attacker-fw
+    stdin_open: true
+    tty: true
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    networks:
+      fw-lab:
+        ipv4_address: 172.25.0.5
+    command: sleep infinity
+
+  target-fw:
+    image: ubuntu:22.04
+    container_name: target-fw
+    privileged: true
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    networks:
+      fw-lab:
+        ipv4_address: 172.25.0.10
+    command: >
+      bash -c "
+      apt-get update &&
+      DEBIAN_FRONTEND=noninteractive apt-get install -y iptables iproute2 iputils-ping net-tools nginx &&
+      service nginx start &&
+      tail -f /dev/null
+      "
+
+networks:
+  fw-lab:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.25.0.0/24

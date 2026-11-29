@@ -1,0 +1,46 @@
+version: '3.8'
+
+# Web Security Lab — dipakai untuk:
+#   Pertemuan 9  (SQL Injection)
+#   Pertemuan 10 (XSS & CSRF)
+#   Pertemuan 11 (CVE & CVSS scanning)
+#
+# PENTING soal DVWA: setelah container pertama kali "up", database DVWA
+# BELUM terisi. Mahasiswa WAJIB membuka http://localhost:8080/setup.php
+# dan klik tombol "Create / Reset Database" SEBELUM login — kalau step
+# ini dilewati, login admin/password akan gagal dan semua lab di bawah
+# tidak akan berjalan.
+
+services:
+  attacker-web:
+    image: kalilinux/kali-rolling:latest
+    container_name: attacker-web
+    stdin_open: true
+    tty: true
+    cap_add:
+      - NET_ADMIN
+    ports:
+      # Port 8000 di-publish ke host supaya listener Python (Pertemuan 10,
+      # pencurian cookie XSS) bisa diakses dari browser host, bukan hanya
+      # dari dalam network Docker.
+      - "8000:8000"
+    networks:
+      web-lab:
+        ipv4_address: 192.168.90.5
+    command: sleep infinity
+
+  dvwa-target:
+    image: vulnerables/web-dvwa:latest
+    container_name: dvwa-target
+    ports:
+      - "8080:80"
+    networks:
+      web-lab:
+        ipv4_address: 192.168.90.10
+
+networks:
+  web-lab:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 192.168.90.0/24

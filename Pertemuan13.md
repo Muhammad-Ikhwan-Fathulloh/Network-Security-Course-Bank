@@ -76,15 +76,20 @@ graph TD
 
 ### Langkah 1: Masuk ke Folder NginxProxy
 
+Dari root repository hasil clone:
+
 ```bash
-cd HandsOnServerProxy/NginxProxy
+git clone https://github.com/Muhammad-Ikhwan-Fathulloh/Network-Security-Course-Bank.git
+cd Network-Security-Course-Bank/HandsOnServerProxy/NginxProxy
 ```
 
 ### Langkah 2: Jalankan Docker Compose
 
 ```bash
-docker-compose up -d --build
+docker compose up -d --build
 ```
+
+> Kalau Docker Desktop/Engine Anda masih versi lama dan `docker compose` (tanpa strip) tidak dikenali, pakai `docker-compose up -d --build` (dengan strip) sebagai gantinya — keduanya setara untuk semua perintah di pertemuan ini.
 
 **Tunggu output:**
 ```
@@ -253,17 +258,19 @@ graph TD
 
 ### Langkah 1: Masuk ke Folder HalimunProxy
 
+Dari root repository (folder yang sama tempat Anda clone):
+
 ```bash
-cd HandsOnServerProxy/HalimunProxy
+cd Network-Security-Course-Bank/HandsOnServerProxy/HalimunProxy
 ```
 
 ### Langkah 2: Build dan Jalankan
 
 ```bash
-docker-compose up -d --build
+docker compose up -d --build
 ```
 
-> **Catatan:** HalimunProxy menggunakan Rust. Proses build pertama kali memakan waktu **1–3 menit**.
+> **Catatan:** HalimunProxy menggunakan Rust. Proses build pertama kali memakan waktu **1–3 menit** (compile dependency Rust). Build kedua dan seterusnya jauh lebih cepat karena Docker layer cache. Kalau build gagal karena timeout/koneksi, ulangi `docker compose up -d --build` — proses resume dari cache yang sudah terunduh.
 
 Tunggu sampai semua container running:
 ```
@@ -423,3 +430,24 @@ Buat tabel perbandingan header response dari:
 - `http://localhost:8080/` dengan auth (HalimunProxy)
 
 Informasi apa yang berhasil disembunyikan di setiap layer?
+
+---
+
+## Cleanup
+
+Jalankan di masing-masing folder lab setelah selesai praktik (hapus container + volume supaya port 8080/5000 bebas dipakai lab lain):
+
+```bash
+cd Network-Security-Course-Bank/HandsOnServerProxy/NginxProxy
+docker compose down -v
+
+cd ../HalimunProxy
+docker compose down -v
+```
+
+---
+
+## 📚 Repository
+GitHub: https://github.com/Muhammad-Ikhwan-Fathulloh/Network-Security-Course-Bank
+
+Lab: `HandsOnServerProxy/NginxProxy` dan `HandsOnServerProxy/HalimunProxy`

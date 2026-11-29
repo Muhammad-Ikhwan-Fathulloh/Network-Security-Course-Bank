@@ -136,12 +136,23 @@ graph LR
 
 ## 5. Hands-On: Mencari dan Menganalisis CVE
 
-### 5.1 Setup Lab — Kali Linux Container
+### 5.1 Setup Lab
+
+Pertemuan ini memakai **lab yang sama dengan Pertemuan 9 & 10** (`Labs/docker-compose-p9.yml`). Kalau belum jalan:
 
 ```bash
-docker run -it --rm --name kali-cve kalilinux/kali-rolling /bin/bash
-apt update && apt install -y curl jq
+cd Network-Security-Course-Bank/Labs
+docker compose -f docker-compose-p9.yml up -d
+docker compose -f docker-compose-p9.yml exec attacker-web bash
 ```
+
+Install tools tambahan untuk pertemuan ini (curl, jq, python3, nmap, nikto sudah ada dari Pertemuan 9 — kalau belum, install juga):
+
+```bash
+apt-get update && apt-get install -y curl jq python3 nmap nikto
+```
+
+> **Catatan koneksi internet:** Query ke NVD API di bawah butuh akses internet dari dalam container. Kalau `curl` gagal/timeout, cek dulu: `curl -s https://www.google.com -o /dev/null -w "%{http_code}\n"` harus balas `200`.
 
 ### 5.2 Query NVD API untuk CVE Tertentu
 
@@ -159,22 +170,27 @@ print('Severity:', cve['metrics']['cvssMetricV31'][0]['cvssData']['baseSeverity'
 "
 ```
 
+> **Troubleshooting:** NVD API membatasi rate request tanpa API key (±5 request/30 detik). Kalau muncul error `403` atau `429`, tunggu 30 detik lalu coba lagi, atau daftar API key gratis di [nvd.nist.gov/developers/request-an-api-key](https://nvd.nist.gov/developers/request-an-api-key).
+
 ### 5.3 Scanning Kerentanan dengan Nmap NSE
+
+Target yang kita scan adalah `dvwa-target` (sama seperti Pertemuan 9), dari dalam network Docker container-nya sudah bisa resolve lewat nama service:
 
 ```bash
 # Scan target untuk kerentanan umum
-nmap --script vuln -sV 172.20.0.10
+nmap --script vuln -sV dvwa-target
 
-# Scan spesifik untuk MS17-010 (EternalBlue)
-nmap -p 445 --script smb-vuln-ms17-010 172.20.0.10
+# Scan spesifik untuk MS17-010 (EternalBlue) — di lab ini hasilnya "not vulnerable"
+# karena dvwa-target bukan Windows/SMB, tapi tetap berguna untuk belajar sintaksnya
+nmap -p 445 --script smb-vuln-ms17-010 dvwa-target
 ```
 
 ### 5.4 Menggunakan Nikto untuk Web Vulnerability
 
 ```bash
-apt install -y nikto
+apt-get install -y nikto
 # Scan web server untuk kerentanan yang sudah dikatalog
-nikto -h http://172.20.0.10
+nikto -h http://dvwa-target
 ```
 
 **Analisis Output Nikto:**
@@ -276,3 +292,19 @@ Pilih salah satu CVE dengan skor Critical (9.0+) dari tahun 2023–2024 di situs
 
 ### Latihan 3: Nikto Scan dan CVE Mapping
 Jalankan Nikto terhadap container DVWA. Untuk setiap temuan Nikto, cari CVE yang terkait di NVD dan tentukan apakah itu High/Critical yang perlu segera ditangani.
+
+---
+
+## Cleanup
+
+```bash
+cd Labs
+docker compose -f docker-compose-p9.yml down -v
+```
+
+---
+
+## 📚 Repository
+GitHub: https://github.com/Muhammad-Ikhwan-Fathulloh/Network-Security-Course-Bank
+
+Lab compose: `Labs/docker-compose-p9.yml` (sama dengan Pertemuan 9 & 10)

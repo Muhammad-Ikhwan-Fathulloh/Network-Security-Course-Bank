@@ -1,6 +1,7 @@
 # 🧱 Pertemuan 14: Firewalling with iptables
 
 ## Daftar Isi
+0. [Setup Lab](#0-setup-lab)
 1. [Apa itu Firewall?](#1-apa-itu-firewall)
 2. [Mengenal iptables: Tables & Chains](#2-mengenal-iptables-tables--chains)
 3. [Arsitektur Paket dalam iptables](#3-arsitektur-paket-dalam-iptables)
@@ -9,6 +10,43 @@
 6. [Hands-On: Rate Limiting & Proteksi DoS](#6-hands-on-rate-limiting--proteksi-dos)
 7. [Persistence: Menyimpan Aturan iptables](#7-persistence-menyimpan-aturan-iptables)
 8. [Latihan Mandiri](#8-latihan-mandiri)
+
+---
+
+## 0. Setup Lab
+
+```bash
+git clone https://github.com/Muhammad-Ikhwan-Fathulloh/Network-Security-Course-Bank.git
+cd Network-Security-Course-Bank/Labs
+
+docker compose -f docker-compose-p14.yml up -d
+docker compose -f docker-compose-p14.yml ps
+```
+
+Tunggu sampai `target-fw` statusnya `Up` — compose otomatis menginstall `iptables`, `nginx`, dan tools pendukung di dalam container ini (±1-2 menit di percobaan pertama, perlu internet). Setelah install selesai, Nginx otomatis start di port 80 dalam container.
+
+**Verifikasi sebelum mulai:**
+
+```bash
+# Dari host, pastikan web server target sudah hidup
+docker compose -f docker-compose-p14.yml exec attacker-fw bash -c "apt-get update -qq && apt-get install -y -qq curl iputils-ping > /dev/null; curl -s -o /dev/null -w '%{http_code}\n' http://172.25.0.10"
+# Harus menampilkan: 200
+```
+
+Container yang dipakai:
+| Container | IP | Role |
+| :-------- | :- | :--- |
+| `attacker-fw` | 172.25.0.5 | Kali — mengirim ping/scan |
+| `target-fw` | 172.25.0.10 | Ubuntu — tempat kita atur `iptables` |
+
+Semua perintah `iptables` di bawah dijalankan **di dalam `target-fw`**:
+```bash
+docker compose -f docker-compose-p14.yml exec target-fw bash
+```
+Dan semua perintah `ping`/`curl` dari sisi penyerang dijalankan **di dalam `attacker-fw`** (buka terminal baru):
+```bash
+docker compose -f docker-compose-p14.yml exec attacker-fw bash
+```
 
 ---
 
@@ -58,19 +96,25 @@ graph LR
 
 ### 4.1 Cek Aturan Saat Ini
 ```bash
-# Di container Ubuntu-target
+# Di dalam container target-fw
 iptables -L -n -v
 ```
+Di awal, semua chain (`INPUT`, `FORWARD`, `OUTPUT`) policy-nya `ACCEPT` dan belum ada rule — artinya semua trafik masih bebas lewat.
 
 ### 4.2 Blokir Ping (ICMP)
 ```bash
-# Attacker (Kali) coba ping
-ping 172.20.0.10
+# Terminal 1 (attacker-fw): coba ping dulu SEBELUM diblokir -> harus berhasil
+ping -c 3 172.25.0.10
+```
 
-# Di container target (Ubuntu), blokir ICMP
+```bash
+# Terminal 2 (target-fw): blokir ICMP
 iptables -A INPUT -p icmp -j DROP
+```
 
-# Cek kembali dari Attacker -> Seharusnya Request Timeout
+```bash
+# Kembali ke Terminal 1 (attacker-fw), ping lagi -> seharusnya 100% packet loss
+ping -c 3 172.25.0.10
 ```
 
 ### 4.3 Menghapus Aturan
@@ -83,8 +127,16 @@ iptables -D INPUT 1
 
 ## 5. Hands-On: Membatasi Akses Port Spesifik
 
-Kita ingin server hanya bisa diakses via HTTP (Port 80), sedangkan port lain ditutup.
+Kita ingin server hanya bisa diakses via HTTP (Port 80), sedangkan port lain ditutup. Server web (`nginx`) di `target-fw` sudah berjalan sejak container start (lihat section 0).
 
+**Sebelum apply rule — test dulu semua port terbuka:**
+```bash
+# Di attacker-fw
+curl -s -o /dev/null -w "Port 80: %{http_code}\n" http://172.25.0.10
+nc -zv 172.25.0.10 22 2>&1   # port 22 tidak ada service, tapi connection masih "terlihat" oleh network
+```
+
+**Apply rule di `target-fw`:**
 ```bash
 # 1. Izinkan koneksi loopback (Localhost)
 iptables -A INPUT -i lo -j ACCEPT
@@ -99,7 +151,13 @@ iptables -A INPUT -p tcp --dport 80 -j ACCEPT
 iptables -P INPUT DROP
 ```
 
-**Peringatan:** Hati-hati jangan sampai memblokir port SSH jika Anda menggunakan server remote!
+**Verifikasi dari `attacker-fw`:**
+```bash
+curl -s -o /dev/null -w "Port 80: %{http_code}\n" http://172.25.0.10   # masih 200, port 80 di-ACCEPT
+ping -c 2 172.25.0.10                                                  # timeout, ICMP ikut terkena DROP policy
+```
+
+**Peringatan:** Di server remote (VPS/lab real yang bukan container latihan ini), selalu izinkan port SSH (22) dulu SEBELUM mengubah policy `INPUT` ke `DROP` — kalau tidak, Anda akan terkunci dari server Anda sendiri dan hanya bisa diperbaiki lewat console provider.
 
 ---
 
@@ -128,10 +186,11 @@ iptables -A INPUT -p tcp --tcp-flags ALL NONE -j DROP
 Aturan `iptables` akan hilang saat reboot. Untuk menyimpannya:
 
 ```bash
-# Install tool persistence
-apt update && apt install iptables-persistent
+# Install tool persistence (non-interaktif supaya tidak muncul dialog "Save rules?")
+DEBIAN_FRONTEND=noninteractive apt-get install -y iptables-persistent
 
 # Simpan manual
+mkdir -p /etc/iptables
 iptables-save > /etc/iptables/rules.v4
 ```
 
@@ -144,3 +203,19 @@ Buatlah aturan `iptables` yang hanya memperbolehkan akses SSH (Port 22) dari IP 
 
 ### Latihan 2: Sinkronisasi Default Policy
 Diskusikan perbedaan antara menggunakan `DROP` dan `REJECT`. Kapan sebaiknya kita menggunakan salah satunya dari sudut pandang keamanan?
+
+---
+
+## Cleanup
+
+```bash
+cd Labs
+docker compose -f docker-compose-p14.yml down -v
+```
+
+---
+
+## 📚 Repository
+GitHub: https://github.com/Muhammad-Ikhwan-Fathulloh/Network-Security-Course-Bank
+
+Lab compose: `Labs/docker-compose-p14.yml`
