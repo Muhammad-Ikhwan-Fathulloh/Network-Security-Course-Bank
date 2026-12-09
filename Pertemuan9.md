@@ -73,13 +73,19 @@ DVWA baru bisa dipakai setelah databasenya dibuat.
 2. Klik **Create / Reset Database**
 3. Tunggu sampai muncul pesan bahwa database berhasil dibuat
 
+![Halaman setup DVWA](Pertemuan9/screenshots/00-setup-dvwa.jpg)
+
 ### Langkah 3.3 — Login dan atur security level
 
 1. Buka `http://localhost:8080/login.php`
 2. Isi Username `admin` dan Password `password`, lalu klik **Login**
 3. Klik **DVWA Security** di sidebar kiri
 4. Pilih **Low** di dropdown, lalu klik **Submit**
-5. Pastikan pojok kanan atas bertuliskan `Security Level: low`
+5. Pastikan pojok kiri bawah bertuliskan `Security Level: low`
+
+![Halaman login DVWA](Pertemuan9/screenshots/01-login-dvwa.jpg)
+
+![Beranda DVWA setelah login](Pertemuan9/screenshots/02-dvwa-home-setelah-login.jpg)
 
 Level **Low** dipakai di semua lab pertemuan ini. Level Medium dan High sengaja dibuat lebih sulit.
 
@@ -117,6 +123,10 @@ Buka menu **SQL Injection** di DVWA. Semua payload di bawah diketik di kolom **U
 
 Error pada `1'` membuktikan input Anda masuk langsung ke query tanpa dibersihkan.
 
+![Input 1 menampilkan user admin](Pertemuan9/screenshots/03-lab-a-input-1-admin.jpg)
+
+![Input 1' memunculkan error SQL](Pertemuan9/screenshots/04-lab-a-error-quote.jpg)
+
 ### Langkah 4.2 — Hitung jumlah kolom dengan ORDER BY
 
 Coba satu per satu:
@@ -129,6 +139,10 @@ Coba satu per satu:
 
 Kesimpulan: query asli memiliki **2 kolom**.
 
+![ORDER BY 2 masih normal](Pertemuan9/screenshots/05-lab-a-order-by-2-ok.jpg)
+
+![ORDER BY 3 menghasilkan error](Pertemuan9/screenshots/06-lab-a-order-by-3-error.jpg)
+
 ### Langkah 4.3 — Cari kolom yang tampil di layar
 
 ```sql
@@ -136,6 +150,8 @@ Kesimpulan: query asli memiliki **2 kolom**.
 ```
 
 Angka `1` dan `2` akan muncul di First name dan Surname. Kolom inilah yang bisa kita isi dengan data pilihan kita.
+
+![UNION SELECT 1,2 menampilkan angka 1 dan 2](Pertemuan9/screenshots/07-lab-a-union-1-2.jpg)
 
 > Jika hanya data user biasa yang muncul, pastikan security level sudah `low` dan tidak ada spasi yang hilang.
 
@@ -146,7 +162,9 @@ Angka `1` dan `2` akan muncul di First name dan Surname. Kolom inilah yang bisa 
 ```
 
 - First name → nama database (`dvwa`)
-- Surname → user database yang dipakai aplikasi
+- Surname → user database yang dipakai aplikasi (dalam lab ini: `app@localhost`)
+
+![Nama database dan user database](Pertemuan9/screenshots/08-lab-a-database-user.jpg)
 
 ### Langkah 4.5 — Ambil daftar tabel
 
@@ -154,7 +172,9 @@ Angka `1` dan `2` akan muncul di First name dan Surname. Kolom inilah yang bisa 
 1' UNION SELECT table_name, NULL FROM information_schema.tables WHERE table_schema='dvwa'#
 ```
 
-Di antara hasilnya akan terlihat tabel `users`.
+Di antara hasilnya akan terlihat tabel `users` (dan `guestbook`).
+
+![Daftar tabel di database dvwa](Pertemuan9/screenshots/09-lab-a-daftar-tabel.jpg)
 
 ### Langkah 4.6 — Ambil nama kolom tabel users
 
@@ -171,6 +191,8 @@ Akan muncul kolom seperti `user` dan `password`.
 ```
 
 Akan muncul username beserta hash MD5-nya. Contoh: hash `5f4dcc3b5aa765d61d8327deb882cf99` adalah hash dari kata `password`. Catat satu hash untuk dibahas di Pertemuan 2 (fungsi hash dan MD5).
+
+![Username dan hash password](Pertemuan9/screenshots/10-lab-a-username-hash.jpg)
 
 ---
 
@@ -204,17 +226,17 @@ sqlmap -u "http://dvwa-target/vulnerabilities/sqli/?id=1&Submit=Submit" \
   --cookie="PHPSESSID=PHPSESSID_ANDA; security=low" --batch
 ```
 
-Di akhir output harus terlihat:
+Di akhir output harus terlihat blok seperti ini (hasil nyata dari lab):
 
 ```
 Parameter: id (GET)
     Type: boolean-based blind
     Type: error-based
+    Type: time-based blind
     Type: UNION query
-    ...
 ```
 
-Artinya sqlmap menemukan parameter `id` yang rentan.
+Artinya sqlmap menemukan parameter `id` yang rentan. Output lengkap bisa berbeda sedikit antar-mesin, yang penting baris `Parameter: id (GET)` muncul.
 
 ### Langkah 5.4 — Lihat versi database (banner)
 
@@ -223,7 +245,7 @@ sqlmap -u "http://dvwa-target/vulnerabilities/sqli/?id=1&Submit=Submit" \
   --cookie="PHPSESSID=PHPSESSID_ANDA; security=low" --batch --banner
 ```
 
-Baris `back-end DBMS: ...` menunjukkan jenis database (MySQL/MariaDB).
+Pada lab ini hasilnya `back-end DBMS: MySQL >= 5.1 (MariaDB fork)` dan `banner: '10.1.26-MariaDB-...'`. Jadi database-nya sebenarnya MariaDB, yang kompatibel dengan MySQL.
 
 ### Langkah 5.5 — Lihat daftar database
 
@@ -270,6 +292,12 @@ Buka menu **SQL Injection (Blind)** di DVWA, lalu coba input berikut:
 
 Penyerang tidak perlu melihat data. Ia cukup mengajukan pertanyaan benar/salah berulang kali. Teknik inilah yang disebut **Boolean-based blind**.
 
+![User ID 1 ada di database](Pertemuan9/screenshots/11-lab-c-blind-1-exists.jpg)
+
+![Kondisi AND 1=1 benar: exists](Pertemuan9/screenshots/12-lab-c-blind-and-1-1-exists.jpg)
+
+![Kondisi AND 1=2 salah: MISSING](Pertemuan9/screenshots/13-lab-c-blind-and-1-2-missing.jpg)
+
 ### Langkah 6.2 — Biarkan sqlmap mengerjakannya
 
 Dari dalam container `attacker-web`:
@@ -280,6 +308,8 @@ sqlmap -u "http://dvwa-target/vulnerabilities/sqli_blind/?id=1&Submit=Submit" \
 ```
 
 `--technique=B` memaksa sqlmap hanya memakai teknik Boolean-based. Meski halaman tidak menampilkan data, nama database tetap bisa diambil satu karakter per satu.
+
+> **Catatan:** Saat berjalan, sqlmap akan menampilkan peringatan `404 (Not Found)` puluhan hingga ratusan kali. Itu normal: DVWA mengembalikan status 404 untuk jawaban "MISSING", dan sqlmap memakai perbedaan jawaban itu untuk menebak data. Peringatan ini bukan error.
 
 ---
 
