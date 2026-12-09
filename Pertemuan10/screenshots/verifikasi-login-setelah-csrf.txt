@@ -1,0 +1,2 @@
+LOGIN OK dengan 'rahasia123'
+LOGIN GAGAL dengan 'password'
