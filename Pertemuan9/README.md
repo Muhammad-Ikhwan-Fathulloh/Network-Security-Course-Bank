@@ -10,7 +10,7 @@ cd Network-Security-Course-Bank/Labs
 docker compose -f docker-compose-p9.yml up -d
 ```
 
-Lab ini dipakai bersama Pertemuan 10 dan 11. Setup DVWA (`setup.php` → Create/Reset Database) dijelaskan di section 0 `Pertemuan9.md`.
+Lab ini dipakai bersama Pertemuan 10 dan 11. Setup DVWA (`setup.php` → Create/Reset Database) dijelaskan di bagian 3 (Setup Lab) `Pertemuan9.md`.
 
 ## Cleanup
 

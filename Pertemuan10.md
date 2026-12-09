@@ -22,7 +22,7 @@ docker compose -f docker-compose-p9.yml up -d
 docker compose -f docker-compose-p9.yml ps
 ```
 
-Kalau ini pertama kali lab dijalankan, ikuti langkah **"Create / Reset Database"** di `Pertemuan9.md` section 0 sebelum lanjut — tanpa langkah itu login DVWA akan selalu gagal.
+Kalau ini pertama kali lab dijalankan, ikuti langkah **"Create / Reset Database"** di `Pertemuan9.md` bagian 3 (Setup Lab) sebelum lanjut — tanpa langkah itu login DVWA akan selalu gagal.
 
 Container attacker untuk pertemuan ini adalah `attacker-web` (sudah ada tools dari Pertemuan 9: `sqlmap`, `curl`, dll). Untuk lab ini kita hanya butuh browser + Python HTTP server, tidak perlu tool tambahan.
 

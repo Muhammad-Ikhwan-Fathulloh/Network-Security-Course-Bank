@@ -188,7 +188,7 @@ cd Labs
 docker compose -f docker-compose-p9.yml up -d
 docker compose -f docker-compose-p9.yml exec attacker-web bash
 apt-get update && apt-get install -y nmap sqlmap nikto curl python3 jq
-# -> ikuti langkah "Create / Reset Database" di Pertemuan9.md section 0
+# -> ikuti langkah 3.2 "Create / Reset Database" di Pertemuan9.md (bagian 3: Setup Lab)
 #    sebelum login DVWA (http://localhost:8080)
 
 # Soal Praktik 2 (Perbandingan Proxy)
